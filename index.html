@@ -483,47 +483,42 @@
           el.style.visibility = 'visible';
         });
 
+        // Pen-draw via stroke-dashoffset (deterministic, smooth, no plugin
+        // dependence): each path starts with a full-length dash offset and
+        // is tweened to 0. Stroke widths are static on the SVG.
+        const setupDash = (p) => {
+          const len = p.getTotalLength ? p.getTotalLength() : 2000;
+          p.style.strokeDasharray = len;
+          p.style.strokeDashoffset = len;
+        };
         if (deco) {
           deco.style.strokeLinecap = 'round';
           deco.style.strokeLinejoin = 'round';
-          if (hasDrawSVG) {
-            gsap.set(deco, { drawSVG: '0%', strokeWidth: 0 });
-          } else {
-            const len = deco.getTotalLength ? deco.getTotalLength() : 1400;
-            deco.style.strokeDasharray = len;
-            deco.style.strokeDashoffset = len;
-            gsap.set(deco, { strokeWidth: 0 });
-          }
+          setupDash(deco);
         }
-
-        gsap.set([...brandPaths, ...subPaths], { drawSVG: '0%', strokeWidth: 0 });
+        brandPaths.forEach(setupDash);
+        subPaths.forEach(setupDash);
 
         logoTimeline = gsap.timeline({ delay: 0.25 }).timeScale(1.25);
 
         if (deco) {
-          if (hasDrawSVG) {
-            logoTimeline.to(deco, { drawSVG: '100%', strokeWidth: 16, duration: 1.1, ease: 'power2.out' }, 0);
-          } else {
-            logoTimeline.to(deco, { strokeDashoffset: 0, strokeWidth: 16, duration: 1.1, ease: 'power2.out' }, 0);
-          }
+          logoTimeline.to(deco, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.out' }, 0);
         }
         if (brandPaths.length) {
           logoTimeline.to(brandPaths, {
-            drawSVG: '100%',
-            strokeWidth: 14,
-            duration: 0.85,
-            stagger: 0.08,
-            ease: 'power2.out',
-          }, 0.35);
+            strokeDashoffset: 0,
+            duration: 1.0,
+            stagger: 0.1,
+            ease: 'power1.inOut',
+          }, 0.4);
         }
         if (subPaths.length) {
           logoTimeline.to(subPaths, {
-            drawSVG: '100%',
-            strokeWidth: 9,
-            duration: 0.75,
-            stagger: 0.06,
-            ease: 'power2.out',
-          }, 1.05);
+            strokeDashoffset: 0,
+            duration: 0.9,
+            stagger: 0.08,
+            ease: 'power1.inOut',
+          }, 1.5);
         }
       }
 
