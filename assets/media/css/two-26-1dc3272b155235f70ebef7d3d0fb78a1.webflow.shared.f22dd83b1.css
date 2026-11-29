@@ -2347,8 +2347,8 @@ textarea.w-input, textarea.w-select {
 .hero-video-bg {
   z-index: 100;
   width: 100%;
-  min-height: 40em;
-  max-height: 40em;
+  min-height: 45em;
+  max-height: 45em;
   display: block;
   position: relative;
   overflow: hidden;
@@ -5484,8 +5484,8 @@ textarea.w-input, textarea.w-select {
 
   .hero-video-bg {
     width: 100%;
-    min-height: 23em;
-    max-height: 23em;
+    min-height: 26em;
+    max-height: 26em;
   }
 
   .heading {
@@ -5967,8 +5967,8 @@ textarea.w-input, textarea.w-select {
   }
 
   .hero-video-bg {
-    min-height: 16em;
-    max-height: 16em;
+    min-height: 18em;
+    max-height: 18em;
   }
 
   .heading {
@@ -6563,8 +6563,8 @@ textarea.w-input, textarea.w-select {
   }
 
   .hero-video-bg {
-    min-height: 20em;
-    max-height: 20em;
+    min-height: 22em;
+    max-height: 22em;
     margin-bottom: 0;
     transform: scale(1.3);
   }
@@ -7212,8 +7212,8 @@ textarea.w-input, textarea.w-select {
   .explore-item.large, .explore-item.small {
     border-radius: .5em;
     height: 16em;
-    min-height: 16em;
-    max-height: 16em;
+    min-height: 18em;
+    max-height: 18em;
   }
 
   .explore-grid-wrapper, .explore-row {
