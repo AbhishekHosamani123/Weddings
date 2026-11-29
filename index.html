@@ -416,6 +416,8 @@
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
 
+      let loadVideo = null;
+
       // -------------------------------------------------------------
       // 2. Initial Setup for Background Strokes
       // -------------------------------------------------------------
@@ -494,7 +496,11 @@
                 // Loader video: the load animation is now an MP4. Play it fullscreen;
         // hide when it ends (or on error/stall). The pink/orange stroke wipe
         // still plays OVER the video as the reveal transition.
-        const loadVideo = loader.querySelector('.loader-video');
+        loadVideo = loader.querySelector('.loader-video');
+        if (loadVideo) {
+          if (pathOrangeBg) pathOrangeBg.style.display = 'none';
+          if (pathPinkBg) pathPinkBg.style.display = 'none';
+        }
         logoSvg.style.visibility = 'hidden';
         loader.querySelectorAll('.logo-animation, .two26-logo-svg').forEach((el) => {
           el.style.visibility = 'hidden';
@@ -576,6 +582,24 @@
       // 5. Exit Sequence (Pink Wipe -> Orange Wipe -> Page Reveal)
       // -------------------------------------------------------------
       function runLoaderExitSequence() {
+        // Video loader: fade the loader away (no stroke sweep needed; the
+        // cover strokes are hidden while the video plays).
+        if (loadVideo) {
+          gsap.to(loader, {
+            opacity: 0,
+            duration: 0.4,
+            ease: 'power2.inOut',
+            onComplete: () => {
+              document.body.style.overflow = originalOverflow;
+              loader.style.display = 'none';
+              loader.style.pointerEvents = 'none';
+              if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
+              notifyLoaderComplete();
+            },
+          });
+          return;
+        }
+
         const exitTl = gsap.timeline({
           onComplete: () => {
             // Restore scrolling
