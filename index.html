@@ -498,8 +498,10 @@
         // still plays OVER the video as the reveal transition.
         loadVideo = loader.querySelector('.loader-video');
         if (loadVideo) {
-          if (pathOrangeBg) pathOrangeBg.style.display = 'none';
-          if (pathPinkBg) pathPinkBg.style.display = 'none';
+          // Hide the cover strokes while the video plays; they return for the
+          // reveal sweep after the video ends.
+          const bgWrap = loader.querySelector('.svg-bg-stroke');
+          if (bgWrap) bgWrap.style.opacity = '0';
         }
         logoSvg.style.visibility = 'hidden';
         loader.querySelectorAll('.logo-animation, .two26-logo-svg').forEach((el) => {
@@ -585,10 +587,7 @@
         // Video loader: fade the loader away (no stroke sweep needed; the
         // cover strokes are hidden while the video plays).
         if (loadVideo) {
-          gsap.to(loader, {
-            opacity: 0,
-            duration: 0.4,
-            ease: 'power2.inOut',
+          const exitTl = gsap.timeline({
             onComplete: () => {
               document.body.style.overflow = originalOverflow;
               loader.style.display = 'none';
@@ -597,6 +596,60 @@
               notifyLoaderComplete();
             },
           });
+
+          // Bring the cover strokes back, reset to full-cover state
+          const bgWrap = loader.querySelector('.svg-bg-stroke');
+          if (bgWrap) gsap.set(bgWrap, { opacity: 1 });
+          [pathPinkBg, pathOrangeBg].forEach((p) => {
+            if (p) {
+              p.style.display = '';
+              gsap.set(p, { drawSVG: '0% 100%', strokeWidth: 3000, x: 0, y: 0 });
+            }
+          });
+
+          // Small hold so the finished video is enjoyed for a moment
+          exitTl.to({}, { duration: 0.2 });
+
+          const SWEEP_DURATION = 0.65;
+
+          // Phase 1: pink stroke slithers down & right (over the video)
+          if (pathPinkBg) {
+            exitTl.to(
+              pathPinkBg,
+              {
+                drawSVG: '50% 100%',
+                strokeWidth: 1000,
+                y: 1800,
+                x: 900,
+                duration: SWEEP_DURATION,
+                ease: 'power2.inOut',
+              },
+              'pinkStart',
+            );
+          }
+
+          // Video dims slightly as the pink sweeps past 25%
+          exitTl.to(
+            loadVideo,
+            { opacity: 0.15, duration: 0.15, ease: 'power1.out' },
+            'pinkStart+=' + SWEEP_DURATION * 0.2,
+          );
+
+          // Phase 2: orange stroke slithers down & left (starts at 25% of pink)
+          if (pathOrangeBg) {
+            exitTl.to(
+              pathOrangeBg,
+              {
+                drawSVG: '50% 100%',
+                strokeWidth: 1000,
+                y: 1800,
+                x: -900,
+                duration: SWEEP_DURATION,
+                ease: 'power2.inOut',
+              },
+              'pinkStart+=' + SWEEP_DURATION * 0.25,
+            );
+          }
           return;
         }
 
