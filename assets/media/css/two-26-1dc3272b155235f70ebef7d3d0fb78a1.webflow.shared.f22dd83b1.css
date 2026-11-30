@@ -2593,6 +2593,14 @@ textarea.w-input, textarea.w-select {
   display: flex;
 }
 
+section.section-slider-showcase + section.section-slider-showcase {
+  padding-top: 0;
+}
+
+section.section-slider-showcase:has(+ section.section-slider-showcase) {
+  padding-bottom: 0;
+}
+
 .section-slider-wrapper {
   scrollbar-width: none;
   justify-content: flex-start;
@@ -2632,7 +2640,12 @@ textarea.w-input, textarea.w-select {
   justify-content: center;
   align-items: center;
   width: 100%;
+  padding-top: 6em;
   display: flex;
+}
+
+.section-projects-wrapper .section-heading {
+  color: var(--brand-primary);
 }
 
 .section-projects-wrapper.padding {
@@ -6680,6 +6693,10 @@ textarea.w-input, textarea.w-select {
     padding-bottom: 5em;
   }
 
+  section.section-slider-showcase + section.section-slider-showcase {
+    padding-top: 0;
+  }
+
   .section-slider-wrapper {
     justify-content: flex-start;
     align-items: center;
@@ -7668,5 +7685,62 @@ textarea.w-input, textarea.w-select {
     grid-column-gap: 3em;
     grid-row-gap: 3em;
     grid-template-columns: 1fr;
+  }
+}
+
+/* Moodboard marquee: original two26/about auto-scroll motion (measured ~83px/s) */
+.moodboard-slider-wrapper {
+  overflow: hidden;
+}
+
+.moodboard-slider {
+  will-change: transform;
+}
+
+.moodboard-slider.is-marquee-left {
+  animation: moodboard-marquee-left var(--moodboard-duration, 44s) linear infinite;
+}
+
+.moodboard-slider.is-marquee-right {
+  animation: moodboard-marquee-right var(--moodboard-duration, 44s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moodboard-slider.is-marquee-left,
+  .moodboard-slider.is-marquee-right {
+    animation: none;
+  }
+}
+
+@keyframes moodboard-marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes moodboard-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+
+/* Selected Works: center the 2 cards at their existing width */
+@media (min-width: 992px) {
+  .section-projects-wrapper .projects-list {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+    align-items: center;
+    column-gap: 2em;
+  }
+  .section-projects-wrapper .project-item {
+    flex: 0 1 calc((100% - 4em) / 3);
   }
 }

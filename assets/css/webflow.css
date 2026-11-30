@@ -2995,6 +2995,10 @@ textarea.w-input, textarea.w-select {
   line-height: 80%;
 }
 
+.section-services-wrapper .service-text {
+  font-size: 2.6em;
+}
+
 .service-block-para {
   font-family: var(--font-secondary);
   color: var(--brand-primary);
@@ -7668,5 +7672,47 @@ textarea.w-input, textarea.w-select {
     grid-column-gap: 3em;
     grid-row-gap: 3em;
     grid-template-columns: 1fr;
+  }
+}
+
+/* Moodboard marquee: original two26/about auto-scroll motion */
+.moodboard-slider-wrapper {
+  overflow: hidden;
+}
+
+.moodboard-slider {
+  will-change: transform;
+}
+
+.moodboard-slider.is-marquee-left {
+  animation: moodboard-marquee-left var(--moodboard-duration, 45s) linear infinite;
+}
+
+.moodboard-slider.is-marquee-right {
+  animation: moodboard-marquee-right var(--moodboard-duration, 45s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moodboard-slider.is-marquee-left,
+  .moodboard-slider.is-marquee-right {
+    animation: none;
+  }
+}
+
+@keyframes moodboard-marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes moodboard-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
