@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scratch Card | React Bits Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --stage: #17171a;
+    --panel: #131315;
+    --panel-2: #18181b;
+    --border: #26262a;
+    --border-soft: #202024;
+    --muted: #a1a1aa;
+    --muted-2: #71717a;
+    --fg: #fafafa;
+    --accent: #e4e4e7;
+    --ink: #f3f3f5;      /* revealed content color (dark theme) */
+    --card-bg: transparent; /* card body shows stage behind */
+    --radius: 10px;
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  html[data-theme="light"] {
+    --bg: #fafafa;
+    --stage: #f4f4f5;
+    --panel: #ffffff;
+    --panel-2: #fafafa;
+    --border: #e4e4e7;
+    --border-soft: #ececef;
+    --muted: #52525b;
+    --muted-2: #8a8a94;
+    --fg: #18181b;
+    --accent: #27272a;
+    --ink: #151518;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+
+  /* ---------- minimal docs chrome ---------- */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    height: 52px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .brand { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: linear-gradient(135deg, #fafafa, #a1a1aa);
+    display: grid; place-items: center;
+    color: #0a0a0b; font-size: 12px; font-weight: 800;
+  }
+  .brand span { color: var(--muted); font-weight: 500; }
+  .site-header .right { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .site-header .right b { color: var(--fg); font-weight: 600; }
+
+  .docs-main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  .breadcrumbs {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--muted-2); margin-bottom: 20px;
+  }
+  .breadcrumbs a { color: var(--muted-2); text-decoration: none; }
+  .breadcrumbs a:hover { color: var(--fg); }
+  .breadcrumbs svg { width: 13px; height: 13px; opacity: .6; }
+  .breadcrumbs .current { color: var(--fg); }
+
+  .docs-title { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .docs-lead { color: var(--muted); font-size: 15px; margin-top: 8px; max-width: 560px; }
+
+  /* ---------- preview panel ---------- */
+  .preview-panel {
+    margin-top: 32px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+  }
+  .preview-stage {
+    padding: 56px 48px;
+    display: grid; place-items: center;
+    min-height: 420px;
+    position: relative;
+    background: var(--stage);
+  }
+
+  .tabs {
+    display: flex; gap: 2px;
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    background: var(--panel);
+  }
+  .tab {
+    appearance: none; border: none; background: none;
+    font: inherit; font-size: 13px; font-weight: 500;
+    color: var(--muted-2);
+    padding: 12px 14px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color .15s;
+  }
+  .tab:hover { color: var(--fg); }
+  .tab.active { color: var(--fg); border-bottom-color: var(--fg); }
+  .tab-body { display: none; }
+  .tab-body.active { display: block; }
+
+  .code-block {
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #d4d4d8;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-block .tok-k { color: #c4b5fd; }
+  .code-block .tok-c { color: #71717a; }
+  .code-block .tok-s { color: #86efac; }
+  .code-block .tok-n { color: #67e8f9; }
+
+  /* ---------- scratch card ---------- */
+  .scratch-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+
+  /* root: mirrors live demo `div.relative.isolate` (container for cqw units) */
+  #card {
+    position: relative;
+    isolation: isolate;
+    outline: none;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 360 / 224;
+    border-radius: 18px;
+    container-type: inline-size;
+    background: var(--card-bg);
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .65), 0 2px 8px rgba(0, 0, 0, .35);
+    color: var(--ink);
+    transform: translateZ(0);
+  }
+  #card.intro-in { animation: introSettle .7s cubic-bezier(.22, 1, .36, 1) both; }
+  @keyframes introSettle {
+    0% { transform: translateY(18px) scale(.96) rotateX(6deg); opacity: 0; }
+    60% { opacity: 1; }
+    100% { transform: translateY(0) scale(1) rotateX(0); opacity: 1; }
+  }
+
+  /* revealed content (under foil) — flex column centered, gap clamp(10px,4cqw,16px) */
+  .scratch-content {
+    position: absolute; inset: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    height: 100%; width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 4cqw, 16px);
+    padding: 0 24px;
+    text-align: center;
+  }
+  .scratch-title {
+    font-family: var(--font);
+    font-size: clamp(28px, 13cqw, 52px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: inherit;
+  }
+  .scratch-code {
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-width: 96px;
+    background: color-mix(in srgb, currentcolor 9%, transparent);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background .15s;
+    appearance: none;
+  }
+  .scratch-code:hover { background: color-mix(in srgb, currentcolor 16%, transparent); }
+  .scratch-code:active { transform: scale(.98); }
+  .scratch-code svg { width: 13px; height: 13px; flex: none; }
+  .scratch-code.copied { color: #16a34a; }
+
+  /* foil canvas held by the interactive overlay (cursor pointer, touch-action none) */
+  .foil-overlay {
+    position: absolute; inset: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+    outline-offset: 3px;
+  }
+  #foil {
+    display: block;
+    width: 100%; height: 100%;
+  }
+
+  /* flakes canvas — extended beyond card like the live demo (-84/-48 => +168) */
+  .flakes-canvas {
+    position: absolute;
+    left: -84px; top: -48px;
+    width: calc(100% + 168px);
+    height: calc(100% + 168px);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* hint label printed on foil (empty by default, like the live demo) */
+  .scratch-label {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: .24em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity .3s ease;
+  }
+  #card.revealed .scratch-label { opacity: 0; }
+
+  /* shimmer band */
+  .shimmer {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 18px;
+    opacity: 1;
+    transition: opacity .5s ease;
+    z-index: 1;
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute; top: -20%; bottom: -20%; width: 42%;
+    left: -60%;
+    background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, .18) 40%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .18) 60%, transparent 100%);
+    filter: blur(2px);
+    animation: shimmerDrift 3.2s cubic-bezier(.45, 0, .55, 1) infinite;
+  }
+  @keyframes shimmerDrift {
+    0% { left: -60%; }
+    55% { left: 120%; }
+    100% { left: 120%; }
+  }
+  #card.revealed .shimmer { opacity: 0; }
+  #card.no-shimmer .shimmer { display: none; }
+
+  /* intro light sweep */
+  .intro-sweep {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    border-radius: 18px;
+    opacity: 0;
+    z-index: 1;
+  }
+  #card.intro-in .intro-sweep { animation: introSweep 1s ease .15s forwards; }
+  @keyframes introSweep {
+    0% { opacity: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%); }
+    60% { opacity: 1; }
+    100% { opacity: 0; background: linear-gradient(105deg, transparent 55%, rgba(255, 255, 255, .5) 68%, transparent 82%); }
+  }
+
+  /* pointer-follow light */
+  .light {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    border-radius: 18px;
+    opacity: 0;
+    transition: opacity .2s ease;
+    background: radial-gradient(circle 90px at var(--lx, 50%) var(--ly, 50%), rgba(255, 255, 255, .35), transparent 70%);
+    z-index: 1;
+  }
+  .light.on { opacity: 1; }
+
+  /* ---------- controls ---------- */
+  .controls {
+    border-left: 1px solid var(--border);
+    background: var(--panel);
+    padding: 18px 16px 22px;
+    display: flex; flex-direction: column; gap: 14px;
+    max-height: 720px;
+    overflow-y: auto;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-label {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--muted-2);
+    text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ctrl-row { display: flex; align-items: center; gap: 8px; }
+  .input, .select {
+    width: 100%;
+    font: inherit; font-size: 12.5px; font-weight: 500;
+    color: var(--fg);
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color .15s, background .15s;
+  }
+  .input:focus, .select:focus { border-color: #52525b; background: rgba(255, 255, 255, .06); }
+  .select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+  .select option { background: var(--panel-2); color: var(--fg); }
+
+  .switch { position: relative; width: 34px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .track {
+    position: absolute; inset: 0;
+    background: #27272a;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .switch .track::after {
+    content: "";
+    position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    background: #fafafa;
+    border-radius: 50%;
+    transition: transform .15s;
+  }
+  .switch input:checked + .track { background: #3f3f46; }
+  .switch input:checked + .track::after { transform: translateX(14px); }
+  .toggle-text { font-size: 13px; font-weight: 500; color: var(--fg); flex: 1; }
+
+  .range { width: 100%; accent-color: #e4e4e7; cursor: pointer; }
+  .range-val { font-size: 12px; color: var(--muted); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .progress-wrap { display: flex; flex-direction: column; gap: 6px; width: 360px; max-width: 100%; }
+  .progress-bar {
+    height: 5px;
+    background: #27272a;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #a1a1aa, #fafafa);
+    border-radius: 999px;
+    transition: width .15s ease;
+  }
+  .progress-note { font-size: 11px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 600;
+    color: var(--fg);
+    background: #27272a;
+    border: 1px solid #323236;
+    border-radius: 7px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background .15s, transform .05s;
+  }
+  .btn:hover { background: #323236; }
+  .btn:active { transform: scale(.98); }
+
+  .divider { height: 1px; background: var(--border); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .preview-panel { grid-template-columns: 1fr; }
+    .controls { border-left: none; border-top: 1px solid var(--border); max-height: none; }
+    .preview-stage { padding: 40px 16px; min-height: 360px; }
+    #card { width: 320px; }
+  }
+  @media (max-width: 400px) {
+    #card { width: 288px; }
+    .progress-wrap { width: 288px; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark">R</span>React Bits <span>Pro</span></div>
+    <div class="right"><b>Search</b> · <b>GitHub</b> · <b>Settings</b></div>
+  </header>
+
+  <main class="docs-main">
+    <nav class="breadcrumbs">
+      <a href="#">Docs</a>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      <a href="#">Components</a>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      <span class="current">Scratch Card</span>
+    </nav>
+
+    <h1 class="docs-title">Scratch Card</h1>
+    <p class="docs-lead">A metallic foil card you scratch to reveal a code.</p>
+
+    <section class="preview-panel">
+      <div>
+        <div class="tabs">
+          <button class="tab active" data-tab="preview">Preview</button>
+          <button class="tab" data-tab="code">Code</button>
+        </div>
+
+        <div class="tab-body active" id="tab-preview">
+          <div class="preview-stage">
+            <div class="scratch-stage">
+              <div id="card">
+                <div class="scratch-content" aria-hidden="true" id="contentLayer">
+                  <div class="scratch-title" id="titleEl">40% off</div>
+                  <button class="scratch-code" id="codeEl" type="button" aria-label="Copy code SPRING40">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    <span id="codeText">SPRING40</span>
+                  </button>
+                </div>
+                <div class="foil-overlay">
+                  <canvas id="foil"></canvas>
+                </div>
+                <div class="scratch-label" id="labelEl" style="display:none;"></div>
+                <div class="shimmer"></div>
+                <div class="intro-sweep"></div>
+                <div class="light"></div>
+                <canvas class="flakes-canvas" id="flakesCanvas"></canvas>
+              </div>
+
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="progress-note" id="progressNote">0% scratched</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-body" id="tab-code">
+          <pre class="code-block"><code><span class="tok-k">import</span> { ScratchCard } <span class="tok-k">from</span> <span class="tok-s">"@reactbits/components"</span>;
+
+<span class="tok-c">// Silver card — scratch to reveal a code</span>
+<span class="tok-k">&lt;</span>ScratchCard
+  title={<span class="tok-s">"40% off"</span>}
+  code={<span class="tok-s">"SPRING40"</span>}
+  finish={<span class="tok-s">"silver"</span>}
+  brushSize={<span class="tok-n">30</span>}
+  threshold={<span class="tok-n">0.6</span>}
+  flakes
+  shimmer
+  trigger={<span class="tok-s">"press"</span>}
+  revealStyle={<span class="tok-s">"crumble"</span>}
+  onScratch={(p) =&gt; console.log(p)}
+  onReveal={() =&gt; console.log(<span class="tok-s">"revealed"</span>)}
+/&gt;</code></pre>
+        </div>
+      </div>
+
+      <aside class="controls" id="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Card</div>
+          <div class="ctrl-row">
+            <button class="btn" id="resetBtn" style="flex:1;">Reset</button>
+            <button class="btn" id="revealBtn" style="flex:1;">Reveal</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Content</div>
+          <div class="ctrl-row"><span class="toggle-text">Title</span><input class="input" id="ctrlTitle" value="40% off" style="max-width:150px;" /></div>
+          <div class="ctrl-row"><span class="toggle-text">Code</span><input class="input" id="ctrlCode" value="SPRING40" style="max-width:150px;" /></div>
+          <div class="ctrl-row"><span class="toggle-text">Label</span><input class="input" id="ctrlLabel" value="" placeholder="Scratch to reveal" style="max-width:150px;" /></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Foil</div>
+          <select class="select" id="ctrlFinish">
+            <option value="silver" selected>Silver</option>
+            <option value="gold">Gold</option>
+            <option value="holographic">Holographic</option>
+            <option value="graphite">Graphite</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Reveal style</div>
+          <select class="select" id="ctrlRevealStyle">
+            <option value="crumble" selected>Crumble</option>
+            <option value="fade">Fade</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Trigger</div>
+          <select class="select" id="ctrlTrigger">
+            <option value="press" selected>Press</option>
+            <option value="hover">Hover</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Theme</div>
+          <select class="select" id="ctrlTheme">
+            <option value="auto">Auto</option>
+            <option value="light">Light</option>
+            <option value="dark" selected>Dark</option>
+          </select>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Options</div>
+          <div class="ctrl-row"><span class="toggle-text">Flakes</span><label class="switch"><input type="checkbox" id="ctrlFlakes" checked /><span class="track"></span></label></div>
+          <div class="ctrl-row"><span class="toggle-text">Shimmer</span><label class="switch"><input type="checkbox" id="ctrlShimmer" checked /><span class="track"></span></label></div>
+          <div class="ctrl-row"><span class="toggle-text">Intro animation</span><label class="switch"><input type="checkbox" id="ctrlIntro" checked /><span class="track"></span></label></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Threshold <span class="range-val" id="thresholdVal">60%</span></div>
+          <input type="range" class="range" id="ctrlThreshold" min="0.1" max="1" step="0.05" value="0.6" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Brush size <span class="range-val" id="brushVal">30px</span></div>
+          <input type="range" class="range" id="ctrlBrush" min="5" max="60" step="1" value="30" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Auto-reset after reveal <span class="range-val" id="resetVal">0ms</span></div>
+          <input type="range" class="range" id="ctrlResetDelay" min="0" max="15000" step="500" value="0" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">Scratch progress</div>
+          <div class="progress-bar"><div class="progress-fill" id="ctrlProgressFill"></div></div>
+          <div class="progress-note" id="ctrlProgressNote">0% scratched — reach 60% to reveal</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------------- config ---------------- */
+  const W = 360, H = 224;
+  const card = document.getElementById("card");
+  const canvas = document.getElementById("foil");
+  const ctx = canvas.getContext("2d");
+  const flakesCanvas = document.getElementById("flakesCanvas");
+  const fctx = flakesCanvas.getContext("2d");
+  const titleEl = document.getElementById("titleEl");
+  const codeText = document.getElementById("codeText");
+  const codeEl = document.getElementById("codeEl");
+  const labelEl = document.getElementById("labelEl");
+  const contentLayer = document.getElementById("contentLayer");
+  const lightEl = card.querySelector(".light");
+  const progressFill = document.getElementById("progressFill");
+  const progressNote = document.getElementById("progressNote");
+  const ctrlProgressFill = document.getElementById("ctrlProgressFill");
+  const ctrlProgressNote = document.getElementById("ctrlProgressNote");
+
+  let dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* flakes canvas: bigger than card, matching live demo (-84/-48 => +168) */
+  const FW = W + 168, FH = H + 168;
+  flakesCanvas.width = FW * dpr;
+  flakesCanvas.height = FH * dpr;
+  fctx.scale(dpr, dpr);
+  const fCX = 84, fCY = 48; // card origin inside flakes canvas
+
+  /* ---------------- foil palettes ---------------- */
+  const FOILS = {
+    silver: {
+      stops: [[0, "#d4d7dd"], [0.32, "#b0b3bb"], [0.5, "#cdd0d7"], [0.68, "#b8bbc3"], [1, "#dcdee3"]],
+      chips: ["#c7cad1", "#aeb1b9", "#dddfe4", "#b8bbc3", "#e8eaee"]
+    },
+    gold: {
+      stops: [[0, "#f2d88c"], [0.3, "#c9992e"], [0.5, "#e8c96a"], [0.7, "#b8860b"], [1, "#d9b45c"]],
+      chips: ["#f2d88c", "#e8c96a", "#d9b45c", "#c9992e", "#f7e6ae"]
+    },
+    holographic: {
+      stops: [[0, "#e8d9ff"], [0.2, "#b9e6ff"], [0.4, "#d7ffe4"], [0.6, "#fff1c9"], [0.8, "#ffd9ec"], [1, "#e0d7ff"]],
+      chips: ["#e8d9ff", "#b9e6ff", "#d7ffe4", "#fff1c9", "#ffd9ec"]
+    },
+    graphite: {
+      stops: [[0, "#6e7077"], [0.3, "#4b4d54"], [0.5, "#7a7c84"], [0.7, "#494b52"], [1, "#5d5f66"]],
+      chips: ["#6e7077", "#7a7c84", "#5d5f66", "#3f4148", "#84868e"]
+    }
+  };
+
+  /* ---------------- state ---------------- */
+  const state = {
+    title: "40% off",
+    code: "SPRING40",
+    label: "",
+    finish: "silver",
+    brushSize: 30,
+    threshold: 0.6,
+    flakes: true,
+    shimmer: true,
+    intro: true,
+    trigger: "press",
+    revealStyle: "crumble",
+    resetDelay: 0,
+    theme: "dark",
+    revealed: false,
+    progress: 0,
+    down: false,
+    px: -1, py: -1,
+    revealing: false,
+    resetTimer: null
+  };
+
+  /* ---------------- foil painting ---------------- */
+  function paintFoil() {
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    const f = FOILS[state.finish];
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    for (const [o, c] of f.stops) g.addColorStop(o, c);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // diagonal sheen stripes (same recipe as live demo: white + black bands at 45°)
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = "#ffffff";
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(Math.PI / 4);
+    for (let y = -H * 1.6; y < H * 1.6; y += 7) ctx.fillRect(-W * 1.6, y, W * 3.2, 1.4);
+    ctx.restore();
+
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = "#000000";
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(Math.PI / 4);
+    for (let y = -H * 1.6 + 3.5; y < H * 1.6; y += 7) ctx.fillRect(-W * 1.6, y, W * 3.2, 1.2);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* ---------------- progress ---------------- */
+  function clearedFraction() {
+    const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const px = d.data;
+    let clear = 0, total = 0;
+    for (let i = 3; i < px.length; i += 4) {
+      total++;
+      if (px[i] < 10) clear++;
+    }
+    return total ? clear / total : 0;
+  }
+
+  function setProgress(p) {
+    state.progress = p;
+    const pct = Math.round(p * 100);
+    progressFill.style.width = pct + "%";
+    ctrlProgressFill.style.width = pct + "%";
+    progressNote.textContent = pct + "% scratched";
+    ctrlProgressNote.textContent = pct + "% scratched — reach " + Math.round(state.threshold * 100) + "% to reveal";
+  }
+
+  /* ---------------- flakes (drawn on flakesCanvas) ---------------- */
+  const flakes = [];
+  function addFlake(x, y, size, color, vx, vy, rot, life) {
+    flakes.push({
+      x, y, size, color,
+      vx, vy, rot: 0, vrot: rot,
+      born: performance.now(),
+      life: life || (500 + Math.random() * 450)
+    });
+    if (flakes.length > 900) flakes.splice(0, flakes.length - 900);
+  }
+
+  function updateFlakes(now) {
+    fctx.clearRect(0, 0, FW, FH);
+    const gravity = 1400; // px/s²
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const fl = flakes[i];
+      const age = (now - fl.born) / 1000;
+      if (age >= fl.life / 1000 || fl.y > FH + 40) {
+        flakes.splice(i, 1);
+        continue;
+      }
+      fl.vy += gravity * (1 / 60);
+      fl.x += fl.vx * (1 / 60);
+      fl.y += fl.vy * (1 / 60);
+      fl.rot += fl.vrot * (1 / 60);
+      const a = Math.max(0, 1 - age / (fl.life / 1000));
+      fctx.save();
+      fctx.globalAlpha = a;
+      fctx.translate(fl.x, fl.y);
+      fctx.rotate(fl.rot);
+      fctx.fillStyle = fl.color;
+      fctx.fillRect(-fl.size / 2, -fl.size / 2, fl.size, fl.size * 0.75);
+      fctx.restore();
+    }
+    requestAnimationFrame(updateFlakes);
+  }
+  requestAnimationFrame(updateFlakes);
+
+  function spawnScratchFlakes(x0, y0, x1, y1) {
+    if (!state.flakes) return;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const chips = FOILS[state.finish].chips;
+    const n = Math.min(22, Math.max(2, Math.floor(len / 6)));
+    for (let i = 0; i < n; i++) {
+      const t = Math.random();
+      addFlake(
+        fCX + x0 + (x1 - x0) * t,
+        fCY + y0 + (y1 - y0) * t,
+        2 + Math.random() * 4.5,
+        chips[(Math.random() * chips.length) | 0],
+        (Math.random() - 0.5) * 60,
+        60 + Math.random() * 120,
+        (Math.random() - 0.5) * 500,
+        450 + Math.random() * 450
+      );
+    }
+  }
+
+  /* crumble: convert remaining foil pixels into falling flakes (like live reveal burst) */
+  function crumbleRemaining() {
+    const w = canvas.width, h = canvas.height;
+    const d = ctx.getImageData(0, 0, w, h);
+    const data = d.data;
+    const chips = FOILS[state.finish].chips;
+    let spawned = 0;
+    const step = 4;
+    for (let y = 0; y < h && spawned < 420; y += step) {
+      for (let x = 0; x < w && spawned < 420; x += step) {
+        const i = (y * w + x) * 4;
+        if (data[i + 3] > 200) {
+          addFlake(
+            fCX + x / dpr, fCY + y / dpr,
+            2.5 + Math.random() * 4,
+            chips[(Math.random() * chips.length) | 0],
+            (Math.random() - 0.5) * 120,
+            -(40 + Math.random() * 120),
+            (Math.random() - 0.5) * 800,
+            260 + Math.random() * 160
+          );
+          spawned++;
+        }
+      }
+    }
+  }
+
+  /* ---------------- reveal / reset ---------------- */
+  function reveal() {
+    if (state.revealed || state.revealing) return;
+    state.revealing = true;
+    setProgress(1);
+
+    if (state.revealStyle === "crumble") {
+      // live behavior: remaining foil bursts into flakes while the canvas wipes
+      crumbleRemaining();
+      let steps = 0;
+      const wipe = () => {
+        // progressive wipe (~250ms) instead of instant clear
+        const cleared = clearedFraction();
+        if (cleared < 0.985 || steps < 2) {
+          const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const px = d.data;
+          for (let i = 3; i < px.length; i += 4) {
+            if (px[i] > 10 && Math.random() < 0.45) px[i] = 0;
+          }
+          ctx.putImageData(d, 0, 0);
+          steps++;
+          requestAnimationFrame(wipe);
+        } else {
+          ctx.clearRect(0, 0, W, H);
+          finishReveal();
+        }
+      };
+      wipe();
+    } else {
+      canvas.style.transition = "opacity .75s ease";
+      canvas.style.opacity = "0";
+      setTimeout(() => {
+        ctx.clearRect(0, 0, W, H);
+        finishReveal();
+      }, 780);
+    }
+
+    if (state.resetDelay > 0) {
+      clearTimeout(state.resetTimer);
+      state.resetTimer = setTimeout(reset, state.resetDelay);
+    }
+  }
+
+  function finishReveal() {
+    state.revealed = true;
+    state.revealing = false;
+    card.classList.add("revealed");
+    contentLayer.setAttribute("aria-hidden", "false");
+  }
+
+  function reset() {
+    clearTimeout(state.resetTimer);
+    canvas.style.transition = "none";
+    canvas.style.opacity = "1";
+    card.classList.remove("revealed");
+    contentLayer.setAttribute("aria-hidden", "true");
+    state.revealed = false;
+    state.revealing = false;
+    state.px = state.py = -1;
+    paintFoil();
+    setProgress(0);
+    if (state.intro) replayIntro();
+  }
+
+  /* ---------------- intro animation ---------------- */
+  let introPlayed = false;
+  function replayIntro() {
+    card.classList.remove("intro-in");
+    void card.offsetWidth;
+    card.classList.add("intro-in");
+  }
+  function maybeIntro(entries) {
+    if (state.intro && !introPlayed) {
+      introPlayed = true;
+      replayIntro();
+    }
+  }
+  const io = new IntersectionObserver(maybeIntro, { threshold: 0.4 });
+  io.observe(card);
+
+  /* ---------------- scratching ---------------- */
+  function scratchAt(x, y) {
+    if (state.revealed || state.revealing) return;
+    const r = state.brushSize / 2;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+
+    if (state.px >= 0 && state.py >= 0) spawnScratchFlakes(state.px, state.py, x, y);
+    state.px = x; state.py = y;
+
+    setProgress(clearedFraction());
+    if (state.progress >= state.threshold) reveal();
+  }
+
+  function localPos(e) {
+    const rect = card.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function setLight(x, y) {
+    lightEl.style.setProperty("--lx", x + "px");
+    lightEl.style.setProperty("--ly", y + "px");
+  }
+
+  const overlay = canvas.parentElement;
+  overlay.addEventListener("pointerdown", (e) => {
+    if (state.revealed || state.revealing) return;
+    state.down = true;
+    state.px = state.py = -1;
+    overlay.setPointerCapture(e.pointerId);
+    const p = localPos(e);
+    setLight(p.x, p.y);
+    lightEl.classList.add("on");
+    scratchAt(p.x, p.y);
+  });
+
+  overlay.addEventListener("pointermove", (e) => {
+    const p = localPos(e);
+    const isMouse = e.pointerType === "mouse";
+    const active = state.down || (state.trigger === "hover" && isMouse);
+    if (active && !state.revealed && !state.revealing) {
+      setLight(p.x, p.y);
+      lightEl.classList.add("on");
+      scratchAt(p.x, p.y);
+    }
+  });
+
+  function endScratch() {
+    state.down = false;
+    state.px = state.py = -1;
+    lightEl.classList.remove("on");
+  }
+  overlay.addEventListener("pointerup", endScratch);
+  overlay.addEventListener("pointercancel", endScratch);
+  overlay.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse") lightEl.classList.remove("on");
+    if (state.trigger === "hover") state.px = state.py = -1;
+  });
+
+  /* ---------------- copy code ---------------- */
+  codeEl.addEventListener("click", async () => {
+    if (!state.revealed) return;
+    const text = state.code;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    codeEl.classList.add("copied");
+    codeText.textContent = "Copied!";
+    setTimeout(() => {
+      codeEl.classList.remove("copied");
+      codeText.textContent = state.code;
+    }, 1500);
+  });
+
+  /* ---------------- controls ---------------- */
+  function applyContent() {
+    titleEl.textContent = state.title;
+    codeText.textContent = state.code;
+    codeEl.setAttribute("aria-label", "Copy code " + state.code);
+    labelEl.textContent = state.label;
+    labelEl.style.display = state.label ? "" : "none";
+  }
+
+  function applyFinish() {
+    paintFoil();
+    if (state.revealed) {
+      canvas.style.opacity = "0";
+      card.classList.add("revealed");
+    } else {
+      canvas.style.opacity = "1";
+    }
+  }
+
+  function applyShimmer() {
+    card.classList.toggle("no-shimmer", !state.shimmer);
+  }
+
+  function applyTheme() {
+    let theme = state.theme;
+    if (theme === "auto") {
+      theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+  }
+
+  document.getElementById("ctrlTitle").addEventListener("input", (e) => {
+    state.title = e.target.value || state.title;
+    applyContent();
+  });
+  document.getElementById("ctrlCode").addEventListener("input", (e) => {
+    state.code = e.target.value || state.code;
+    applyContent();
+  });
+  document.getElementById("ctrlLabel").addEventListener("input", (e) => {
+    state.label = e.target.value;
+    applyContent();
+  });
+  document.getElementById("ctrlFinish").addEventListener("change", (e) => {
+    state.finish = e.target.value;
+    applyFinish();
+  });
+  document.getElementById("ctrlRevealStyle").addEventListener("change", (e) => {
+    state.revealStyle = e.target.value;
+  });
+  document.getElementById("ctrlTrigger").addEventListener("change", (e) => {
+    state.trigger = e.target.value;
+  });
+  document.getElementById("ctrlTheme").addEventListener("change", (e) => {
+    state.theme = e.target.value;
+    applyTheme();
+  });
+  document.getElementById("ctrlFlakes").addEventListener("change", (e) => {
+    state.flakes = e.target.checked;
+  });
+  document.getElementById("ctrlShimmer").addEventListener("change", (e) => {
+    state.shimmer = e.target.checked;
+    applyShimmer();
+  });
+  document.getElementById("ctrlIntro").addEventListener("change", (e) => {
+    state.intro = e.target.checked;
+    if (!state.intro) card.classList.remove("intro-in");
+  });
+  document.getElementById("ctrlThreshold").addEventListener("input", (e) => {
+    state.threshold = parseFloat(e.target.value);
+    document.getElementById("thresholdVal").textContent = Math.round(state.threshold * 100) + "%";
+    ctrlProgressNote.textContent = Math.round(state.progress * 100) + "% scratched — reach " + Math.round(state.threshold * 100) + "% to reveal";
+  });
+  document.getElementById("ctrlBrush").addEventListener("input", (e) => {
+    state.brushSize = parseInt(e.target.value, 10);
+    document.getElementById("brushVal").textContent = state.brushSize + "px";
+  });
+  document.getElementById("ctrlResetDelay").addEventListener("input", (e) => {
+    state.resetDelay = parseInt(e.target.value, 10);
+    document.getElementById("resetVal").textContent = state.resetDelay + "ms";
+  });
+  document.getElementById("resetBtn").addEventListener("click", reset);
+  document.getElementById("revealBtn").addEventListener("click", reveal);
+
+  /* tabs */
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.querySelectorAll(".tab-body").forEach((b) => b.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
+    });
+  });
+
+  /* ---------------- init ---------------- */
+  paintFoil();
+  applyContent();
+  applyShimmer();
+  applyTheme();
+  setProgress(0);
+})();
+</script>
+</body>
+</html>
